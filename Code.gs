@@ -18,6 +18,7 @@
 
 function doGet(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var sheetTz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
   var lastRow = sheet.getLastRow();
   var messages = [];
 
@@ -29,8 +30,12 @@ function doGet(e) {
       if (!message) continue; // 빈 행은 건너뜀
 
       var timeVal = row[1];
-      if (timeVal instanceof Date) {
-        timeVal = Utilities.formatDate(timeVal, "Asia/Seoul", "yyyy-MM-dd HH:mm:ss");
+      if (Object.prototype.toString.call(timeVal) === "[object Date]") {
+        try {
+          timeVal = Utilities.formatDate(timeVal, sheetTz, "yyyy-MM-dd HH:mm:ss");
+        } catch (tzErr) {
+          timeVal = Utilities.formatDate(timeVal, "GMT", "yyyy-MM-dd HH:mm:ss");
+        }
       } else {
         timeVal = String(timeVal == null ? "" : timeVal);
       }
@@ -89,6 +94,8 @@ function doPost(e) {
     }
 
     var time = Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd HH:mm:ss");
+    // 시간이 날짜로 자동 변환되지 않도록 텍스트 형식으로 저장
+    sheet.getRange(sheet.getLastRow() + 1, 2).setNumberFormat("@");
     sheet.appendRow([String(nextId), time, author, message]);
 
     return jsonResponse({ ok: true });
