@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef3ff" />
+  <title>💬 오픈 대화방</title>
+  <style>
+    :root {
+      --bg-1: #eef3ff;
+      --bg-2: #f8fafd;
+      --bg-3: #eef7f4;
+      --card: #ffffff;
+      --ink: #1c2430;
+      --muted: #6b7688;
+      --line: #e4e9f1;
+      --accent: #3f6df6;
+      --accent-deep: #2c56d8;
+      --accent-soft: #ecf1ff;
+      --danger: #d64545;
+      --ok: #1f9d6b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+        "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 55%, var(--bg-3) 100%);
+      background-attachment: fixed;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      max-width: 760px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ── 상단 헤더 ───────────────────────────── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 4px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .title-wrap .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+
+    .status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #aab3c2;
+    }
+
+    .status.ok::before { background: var(--ok); }
+    .status.err { color: var(--danger); }
+    .status.err::before { background: var(--danger); }
+
+    /* ── 백엔드 준비 중 안내 ─────────────────── */
+    .notice {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      background: var(--card);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 10px 34px rgba(30, 60, 120, 0.10);
+      padding: 32px 22px;
+    }
+
+    .notice[hidden] { display: none; }
+
+    .notice-icon { font-size: 44px; line-height: 1; }
+
+    .notice-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .notice-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 340px;
+    }
+
+    /* ── 채팅 영역 ───────────────────────────── */
+    .chat {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 10px 34px rgba(30, 60, 120, 0.10);
+      overflow: hidden;
+    }
+
+    .chat[hidden] { display: none; }
+
+    .profile-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcff;
+    }
+
+    .nick-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .nick-input {
+      flex: 1;
+      min-width: 0;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .nick-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(63, 109, 246, 0.15);
+    }
+
+    .refresh-btn {
+      flex-shrink: 0;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .refresh-btn:hover { background: var(--accent-soft); border-color: #cdd9fb; }
+    .refresh-btn:active { transform: translateY(1px); }
+    .refresh-btn:disabled { opacity: 0.55; cursor: default; }
+
+    .messages-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overscroll-behavior: contain;
+    }
+
+    .empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .empty[hidden] { display: none; }
+
+    .msg {
+      max-width: 86%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-self: flex-start;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 0 4px;
+    }
+
+    .msg-author {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-deep);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .msg-time {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .msg-bubble {
+      background: var(--accent-soft);
+      border: 1px solid #dce5fd;
+      border-radius: 4px 16px 16px 16px;
+      padding: 10px 13px;
+      font-size: 15px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      color: var(--ink);
+    }
+
+    /* ── 입력창 ──────────────────────────────── */
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 14px 6px;
+      border-top: 1px solid var(--line);
+      background: #fbfcff;
+    }
+
+    .message-input {
+      flex: 1;
+      min-width: 0;
+      resize: none;
+      max-height: 120px;
+      min-height: 44px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.45;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .message-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(63, 109, 246, 0.15);
+    }
+
+    .send-btn {
+      flex-shrink: 0;
+      height: 44px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    .send-btn:hover { background: var(--accent-deep); }
+    .send-btn:active { transform: translateY(1px); }
+    .send-btn:disabled { opacity: 0.6; cursor: default; }
+
+    .composer-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 22px;
+      padding: 0 16px 8px;
+      background: #fbfcff;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .form-error {
+      color: var(--danger);
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        padding: 10px;
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+        gap: 8px;
+      }
+
+      .topbar { padding: 2px 4px; }
+      .title-wrap h1 { font-size: 19px; }
+      .title-wrap .subtitle { font-size: 12px; }
+      .status { font-size: 11px; padding: 5px 8px; }
+      .chat, .notice { border-radius: 16px; }
+      .msg { max-width: 92%; }
+      .send-btn { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-wrap">
+        <h1>💬 오픈 대화방</h1>
+        <p class="subtitle">누구나 링크로 들어와 편하게 한마디 남기는 공간이에요.</p>
+      </div>
+      <div class="status" id="status" hidden aria-live="polite"></div>
+    </header>
+
+    <section class="notice" id="setupNotice" hidden>
+      <div class="notice-icon" aria-hidden="true">🛠️</div>
+      <div class="notice-title">백엔드 연결 준비 중입니다</div>
+      <div class="notice-desc">곧 대화방이 열릴 예정이에요. 잠시만 기다려 주세요.</div>
+    </section>
+
+    <main class="chat" id="chatArea" hidden>
+      <div class="profile-row">
+        <label class="nick-label" for="nickname">닉네임</label>
+        <input
+          id="nickname"
+          class="nick-input"
+          type="text"
+          maxlength="30"
+          placeholder="익명"
+          autocomplete="nickname"
+        />
+        <button id="refreshBtn" class="refresh-btn" type="button">🔄 새로고침</button>
+      </div>
+
+      <div class="messages-wrap">
+        <section class="messages" id="messages" aria-live="polite" aria-label="메시지 목록"></section>
+        <div class="empty" id="emptyState">아직 메시지가 없어요. 첫 글을 남겨 보세요!</div>
+      </div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <textarea
+          id="messageInput"
+          class="message-input"
+          rows="1"
+          maxlength="1000"
+          placeholder="메시지를 입력하세요 (Shift+Enter: 줄바꿈)"
+          aria-label="메시지 입력"
+        ></textarea>
+        <button id="sendBtn" class="send-btn" type="submit">등록</button>
+      </form>
+      <div class="composer-meta">
+        <span id="charCount">0 / 1000</span>
+        <span id="formError" class="form-error" role="alert"></span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // ── 설정 ────────────────────────────────────────────────
+      // Apps Script 웹 앱 배포 후 나온 URL을 아래 따옴표 안에 붙여넣고 저장(재배포)하세요.
+      // 테스트할 때는 페이지 주소 끝에 ?api=웹앱URL 을 붙여서도 연결할 수 있습니다.
+      const API_URL = "";
+
+      const REFRESH_MS = 5000;
+      const NICK_KEY = "openBoard.nickname";
+      const DEFAULT_NICK = "익명";
+
+      // ── DOM ────────────────────────────────────────────────
+      const setupNotice = document.getElementById("setupNotice");
+      const chatArea = document.getElementById("chatArea");
+      const statusEl = document.getElementById("status");
+      const nickInput = document.getElementById("nickname");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const messagesEl = document.getElementById("messages");
+      const emptyState = document.getElementById("emptyState");
+      const composerEl = document.getElementById("composer");
+      const messageInput = document.getElementById("messageInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const charCountEl = document.getElementById("charCount");
+      const formErrorEl = document.getElementById("formError");
+
+      // ── API 주소 결정 (?api=... 쿼리 파라미터 우선) ─────────
+      function resolveApiUrl() {
+        let fromQuery = "";
+        try {
+          fromQuery = new URLSearchParams(window.location.search).get("api") || "";
+        } catch (e) {
+          fromQuery = "";
+        }
+        return (fromQuery.trim() || API_URL || "").trim();
+      }
+
+      const API = resolveApiUrl();
+
+      // ── API가 비어 있으면 안내만 표시 ───────────────────────
+      if (!API) {
+        setupNotice.hidden = false;
+        chatArea.hidden = true;
+        statusEl.hidden = true;
+        return;
+      }
+
+      setupNotice.hidden = true;
+      chatArea.hidden = false;
+      statusEl.hidden = false;
+
+      // ── 상태 ───────────────────────────────────────────────
+      let loading = false;
+      let sending = false;
+      let lastSignature = null;
+
+      // ── 닉네임 저장(localStorage, 기본 "익명") ──────────────
+      function readSavedNick() {
+        try {
+          const saved = window.localStorage.getItem(NICK_KEY);
+          if (saved !== null) return saved;
+        } catch (e) {}
+        return DEFAULT_NICK;
+      }
+
+      function saveNick(value) {
+        try {
+          window.localStorage.setItem(NICK_KEY, value);
+        } catch (e) {}
+      }
+
+      nickInput.value = readSavedNick();
+      nickInput.addEventListener("input", function () {
+        saveNick(nickInput.value);
+      });
+
+      // ── 상태 표시 ──────────────────────────────────────────
+      function setStatus(text, kind) {
+        statusEl.textContent = text;
+        statusEl.classList.remove("ok", "err");
+        if (kind) statusEl.classList.add(kind);
+      }
+
+      // ── 시간 표시 ──────────────────────────────────────────
+      function formatTime(raw) {
+        const text = String(raw == null ? "" : raw);
+        const match = text.match(/^\d{4}-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+        if (match) return match[1] + "-" + match[2] + " " + match[3] + ":" + match[4];
+        return text;
+      }
+
+      // ── 메시지 렌더링 (모든 값은 textContent 로만 삽입 → XSS 방지) ──
+      function renderMessages(list) {
+        let signature;
+        try {
+          signature = JSON.stringify(list);
+        } catch (e) {
+          signature = String(Date.now());
+        }
+        if (signature === lastSignature) return;
+        lastSignature = signature;
+
+        const wasNearBottom =
+          messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 90;
+
+        const fragment = document.createDocumentFragment();
+        let count = 0;
+
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i];
+          if (!item || typeof item !== "object") continue;
+          const messageText = String(item.message == null ? "" : item.message);
+          if (!messageText.trim()) continue;
+
+          const wrap = document.createElement("article");
+          wrap.className = "msg";
+
+          const meta = document.createElement("div");
+          meta.className = "msg-meta";
+
+          const authorEl = document.createElement("span");
+          authorEl.className = "msg-author";
+          authorEl.textContent = String(item.author == null ? "" : item.author) || DEFAULT_NICK;
+
+          const timeEl = document.createElement("span");
+          timeEl.className = "msg-time";
+          timeEl.textContent = formatTime(item.time);
+
+          meta.appendChild(authorEl);
+          meta.appendChild(timeEl);
+
+          const bubble = document.createElement("div");
+          bubble.className = "msg-bubble";
+          bubble.textContent = messageText;
+
+          wrap.appendChild(meta);
+          wrap.appendChild(bubble);
+          fragment.appendChild(wrap);
+          count++;
+        }
+
+        messagesEl.textContent = "";
+        messagesEl.appendChild(fragment);
+        emptyState.hidden = count > 0;
+
+        if (wasNearBottom || lastSignature === signature) {
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+      }
+
+      // ── 목록 조회 (GET) ────────────────────────────────────
+      async function loadMessages(isManual) {
+        if (loading) return;
+        loading = true;
+        if (isManual) refreshBtn.disabled = true;
+
+        try {
+          const res = await fetch(API, { method: "GET", cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (!data || data.ok !== true || !Array.isArray(data.messages)) {
+            throw new Error("Unexpected response");
+          }
+          renderMessages(data.messages);
+          setStatus("연결됨 · 5초마다 자동 새로고침", "ok");
+        } catch (err) {
+          setStatus("연결할 수 없어요. 잠시 후 다시 시도해 주세요.", "err");
+        } finally {
+          loading = false;
+          refreshBtn.disabled = false;
+        }
+      }
+
+      // ── 등록 (POST, headers 지정 없이 text/plain → CORS preflight 회피) ──
+      async function submitMessage() {
+        if (sending) return;
+        formErrorEl.textContent = "";
+
+        const message = messageInput.value.trim();
+        if (!message) {
+          formErrorEl.textContent = "메시지를 입력해 주세요.";
+          messageInput.focus();
+          return;
+        }
+
+        const author = (nickInput.value.trim() || DEFAULT_NICK).slice(0, 30);
+        saveNick(nickInput.value);
+
+        sending = true;
+        sendBtn.disabled = true;
+        sendBtn.textContent = "등록 중…";
+
+        try {
+          const res = await fetch(API, {
+            method: "POST",
+            body: JSON.stringify({ author: author, message: message })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (!data || data.ok !== true) {
+            throw new Error((data && data.error) || "등록에 실패했어요.");
+          }
+
+          messageInput.value = "";
+          autoGrow();
+          updateCharCount();
+          lastSignature = null;
+          await loadMessages();
+        } catch (err) {
+          formErrorEl.textContent = "등록에 실패했어요. 잠시 후 다시 시도해 주세요.";
+        } finally {
+          sending = false;
+          sendBtn.disabled = false;
+          sendBtn.textContent = "등록";
+        }
+      }
+
+      // ── 입력창 보조 ────────────────────────────────────────
+      function updateCharCount() {
+        charCountEl.textContent = messageInput.value.length + " / 1000";
+      }
+
+      function autoGrow() {
+        messageInput.style.height = "auto";
+        const next = Math.min(messageInput.scrollHeight, 120);
+        messageInput.style.height = Math.max(next, 44) + "px";
+      }
+
+      messageInput.addEventListener("input", function () {
+        autoGrow();
+        updateCharCount();
+        if (formErrorEl.textContent) formErrorEl.textContent = "";
+      });
+
+      messageInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          // 한글 IME 조합 중 Enter 는 전송하지 않음
+          if (e.isComposing || e.keyCode === 229) return;
+          e.preventDefault();
+          composerEl.requestSubmit();
+        }
+      });
+
+      composerEl.addEventListener("submit", function (e) {
+        e.preventDefault();
+        submitMessage();
+      });
+
+      refreshBtn.addEventListener("click", function () {
+        loadMessages(true);
+      });
+
+      // ── 시작 ───────────────────────────────────────────────
+      updateCharCount();
+      loadMessages();
+      window.setInterval(function () {
+        loadMessages();
+      }, REFRESH_MS);
+    })();
+  </script>
+</body>
+</html>
