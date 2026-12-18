@@ -522,6 +522,7 @@
           signature = String(Date.now());
         }
         if (signature === lastSignature) return;
+        const isFirstRender = lastSignature === null;
         lastSignature = signature;
 
         const wasNearBottom =
@@ -567,7 +568,7 @@
         messagesEl.appendChild(fragment);
         emptyState.hidden = count > 0;
 
-        if (wasNearBottom || lastSignature === signature) {
+        if (isFirstRender || wasNearBottom) {
           messagesEl.scrollTop = messagesEl.scrollHeight;
         }
       }
